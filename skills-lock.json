@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "skills": {
+    "check-understanding": {
+      "source": "rohitg00/ai-engineering-from-scratch",
+      "sourceType": "github",
+      "skillPath": "skills/check-understanding/SKILL.md",
+      "computedHash": "7c274734fb6adf0406fc308b1649c0bf9f2f57e6f0fc23d02c34ec5aebfb53a5"
+    },
+    "course-guide": {
+      "source": "rohitg00/ai-engineering-from-scratch",
+      "sourceType": "github",
+      "skillPath": "skills/course-guide/SKILL.md",
+      "computedHash": "d2fb1776e0653d4bf2c8eba2019d6e7d5381b1393032b135f31983e2e5c26ab4"
+    },
+    "learn": {
+      "source": "rohitg00/ai-engineering-from-scratch",
+      "sourceType": "github",
+      "skillPath": "skills/learn/SKILL.md",
+      "computedHash": "8b2442b3c213714e5902be411c171d29fc8f9cadf576d6ee1bf4992e707572ea"
+    },
+    "start-learning": {
+      "source": "rohitg00/ai-engineering-from-scratch",
+      "sourceType": "github",
+      "skillPath": "skills/start-learning/SKILL.md",
+      "computedHash": "092e8d9841bfdecb8bbe3f83489db23d3d01392567319fea1711bdfe1aae4800"
+    }
+  }
+}
