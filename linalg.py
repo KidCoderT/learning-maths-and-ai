@@ -187,6 +187,11 @@ class Matrix:
     def is_square_matrix(self):
         return self.shape[0] == self.shape[1]
 
+    def trace(self):
+        assert self.is_square_matrix()
+
+        return sum(self.rows[i][i] for i in range(self.shape[0]))
+
 
 def minor_matrix(matrix: Matrix, blocked_row: int, blocked_col: int):
     assert matrix.is_square_matrix()
@@ -255,6 +260,46 @@ def inverse(matrix: Matrix):
     inv = adjoint(matrix) * (1 / det)
 
     return inv
+
+
+def eigenvalue_2x2(A: Matrix):
+    assert A.is_square_matrix() and A.shape[0] == 2
+    trace = A.trace()
+    det = determinant(A)
+    lambda1 = (trace + math.sqrt((trace**2) - 4 * det)) / 2
+    lambda2 = (trace - math.sqrt((trace**2) - 4 * det)) / 2
+
+    return lambda1, lambda2
+
+
+def eigenvector_2x2(mat: Matrix):
+    lambda1, lambda2 = eigenvalue_2x2(mat)
+
+    def handle_value(value):
+        A1 = mat - (Matrix.identity(2) * value)
+
+        a = A1.rows[0][0]
+        b = A1.rows[0][1]
+
+        if a == 0 and b != 0:
+            return Matrix([[1], [0]])
+
+        if a == 0 and b == 0:
+            a = A1.rows[1][0]
+            b = A1.rows[1][1]
+
+        if a == 0 and b != 0:
+            return Matrix([[1], [0]])
+
+        if a == 0 and b == 0:
+            return Matrix([[1], [1]])
+
+        y = 1
+        x = -(b / a) * y
+
+        return Matrix([[x], [y]])
+
+    return handle_value(lambda1), handle_value(lambda2)
 
 
 # broadcasting The rule in one line: dimensions are compatible for broadcasting if they're equal, or one of them is 1 (which gets stretched to match).

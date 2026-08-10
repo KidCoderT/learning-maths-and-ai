@@ -98,3 +98,37 @@ check_qr(
     [Vector([2, 0, 0]), Vector([4, 0, 0]), Vector([0, 3, 0])],
     "non-unit magnitudes + dependent in middle",
 )
+
+
+# --- eigenvalue_2x2: sum of eigenvalues must equal trace, product must equal det ---
+from linalg import eigenvalue_2x2
+
+
+def check_eigenvalues(matrix, label):
+    l1, l2 = eigenvalue_2x2(matrix)
+    print(f"\n{label}")
+    print("eigenvalues:", (l1, l2))
+    print("sum vs trace:", l1 + l2, "vs", matrix.trace())
+    print("product vs det:", l1 * l2, "vs", determinant(matrix))
+
+
+check_eigenvalues(Matrix([[2, 0], [0, 0.5]]), "diagonal matrix [[2,0],[0,0.5]]")  # expect (2.0, 0.5)
+check_eigenvalues(Matrix([[4, 1], [2, 3]]), "[[4,1],[2,3]]")                      # expect (5.0, 2.0)
+check_eigenvalues(Matrix([[2, 1], [1, 2]]), "symmetric [[2,1],[1,2]]")            # expect (3.0, 1.0)
+
+
+# --- eigenvector_2x2: the real test is A @ v == lambda * v, not clean numbers ---
+from linalg import eigenvector_2x2
+
+
+def check_eigenvectors(matrix, label):
+    l1, l2 = eigenvalue_2x2(matrix)
+    v1, v2 = eigenvector_2x2(matrix)
+    print(f"\n{label}")
+    print(f"  v1={v1.rows}  A@v1={(matrix @ v1).rows}  l1*v1={(v1 * l1).rows}")  # last two must match
+    print(f"  v2={v2.rows}  A@v2={(matrix @ v2).rows}  l2*v2={(v2 * l2).rows}")  # last two must match
+
+
+check_eigenvectors(Matrix([[4, 1], [2, 3]]), "[[4,1],[2,3]]")           # hand-verified: v1~(1,1), v2~(1,-2)
+check_eigenvectors(Matrix([[2, 1], [1, 2]]), "symmetric [[2,1],[1,2]]")
+check_eigenvectors(Matrix([[2, 0], [0, 0.5]]), "diagonal [[2,0],[0,0.5]]")  # watch this one closely
