@@ -1,4 +1,4 @@
-from linalg import *
+from ..linalg import *
 import random
 
 inputs = Matrix([[0.5], [0.8], [0.2]])

@@ -1,5 +1,8 @@
-from typing import Self
 import math
+import random
+from typing import Self
+
+EPS = 1e-12  # anything smaller than this counts as 0
 
 
 class Vector:
@@ -24,7 +27,7 @@ class Vector:
             [self.components[i] - other.components[i] for i in range(self.dimension)]
         )
 
-    def __mul__(self, scale: int | float):
+    def __mul__(self, scale: float):
         return Vector([self.components[i] * scale for i in range(self.dimension)])
 
     def dot(self, other: Self):
@@ -59,7 +62,7 @@ class Vector:
         return f"Vector({self.components})"
 
     def project(self, other: Self):
-        scalar = self.dot(other) / other.dot(other)
+        scalar = self.dot(other) / other.magnitude
         final = Vector(
             [scalar * other.components[i] for i in range(len(other.components))]
         )
@@ -69,10 +72,14 @@ class Vector:
         rad = math.acos(self.dot(other) / (self.magnitude * other.magnitude))
         return rad * 180 / math.pi
 
+    @staticmethod
+    def rand(dim: int) -> Vector:
+        return Vector([random.random() for _ in range(dim)])
+
 
 class Matrix:
     def __init__(self, rows):
-        self.rows: list[list[int]] = [list(row) for row in rows]
+        self.rows: list[list[int | float]] = [list(row) for row in rows]
         self.shape = (len(self.rows), len(self.rows[0]))  # no of rows, no of columns
 
         assert all(len(row) == self.shape[1] for row in self.rows)
@@ -119,14 +126,14 @@ class Matrix:
             new_row = []
             for column in range(no_of_coloumns):
                 new_row.append(self.rows[column][row])
-            new_matrix.append((new_row))
+            new_matrix.append(new_row)
 
         return Matrix(new_matrix)
 
     def __repr__(self):
         return f"Matrix({self.rows})"
 
-    def __mul__(self, other: Self | int | float):
+    def __mul__(self, other: Self | float):
         if isinstance(other, Matrix):
             assert self.shape == other.shape
 
@@ -191,6 +198,24 @@ class Matrix:
         assert self.is_square_matrix()
 
         return sum(self.rows[i][i] for i in range(self.shape[0]))
+
+    # --- the 3 elementary row operations (these change the matrix in place) ---
+
+    def scale_row(self, row: int, scale_factor: float):
+        # cR_i
+        self.rows[row] = [x * scale_factor for x in self.rows[row]]
+
+    def add_row_to_row(self, added_to: int, added_what: int, multiplier: float = 1):
+        # R_i + cR_j
+        self.rows[added_to] = [
+            a + b * multiplier
+            for a, b in zip(self.rows[added_to], self.rows[added_what])
+        ]
+
+    def exchange_rows(self, row1: int, row2: int):
+        # R_i <-> R_j
+        assert row1 != row2, "you can't exchange a row with itself dummy"
+        self.rows[row1], self.rows[row2] = self.rows[row2], self.rows[row1]
 
 
 def minor_matrix(matrix: Matrix, blocked_row: int, blocked_col: int):
@@ -334,3 +359,74 @@ def gram_schmid(vectors: list[Vector]):
         R[row][column] = val
 
     return Q, R
+
+
+def gauss_elimination(m: Matrix) -> tuple[Matrix, list[tuple[int, int]]]:
+    """Row-reduce to REF. Returns the REF matrix and the (row, col) of every pivot."""
+    matrix = Matrix(m.rows)  # copy, don't touch the original
+    pivots = []
+    current_level = 0  # the row we're placing the next pivot in
+
+    for i in range(matrix.shape[1]):  # go through the columns from the left
+        # STEP 1: find every row (from current_level down) with a non-zero entry in column i
+        found_levels = [
+            j
+            for j in range(current_level, matrix.shape[0])
+            if abs(matrix.rows[j][i]) > EPS
+        ]
+
+        if not found_levels:
+            continue  # entire column is 0, nothing to do
+
+        # STEP 2: put the row with the largest value at the top.
+        # That way the multiplier in step 3 is <= 1 and doesn't blow up.
+        largest_level = max(found_levels, key=lambda l: abs(matrix.rows[l][i]))
+
+        if largest_level != current_level:
+            matrix.exchange_rows(largest_level, current_level)
+
+        if current_level in found_levels:
+            found_levels.remove(current_level)
+
+        # STEP 3: make every entry below the pivot 0
+        for remaining_idx in found_levels:
+            matrix.add_row_to_row(
+                remaining_idx,
+                current_level,
+                multiplier=-matrix.rows[remaining_idx][i]
+                / matrix.rows[current_level][i],
+            )
+            matrix.rows[remaining_idx][i] = 0  # kill rounding errors
+
+        pivots.append((current_level, i))
+
+        # STEP 4: cover this row, move to the next one
+        current_level += 1
+        if current_level >= matrix.shape[0]:
+            break  # I'm done
+
+    return matrix, pivots
+
+
+def gauss_elim_to_rref(m: Matrix) -> Matrix:
+    """REF first, then scale pivots to 1 and clear above them."""
+    matrix, pivots = gauss_elimination(m)
+
+    for row, col in pivots:
+        # STEP 5: scale the row so the pivot is 1
+        matrix.scale_row(row, 1 / matrix.rows[row][col])
+
+        # STEP 6: make every other entry in the pivot column 0
+        for idx in range(matrix.shape[0]):
+            if idx != row and abs(matrix.rows[idx][col]) > EPS:
+                matrix.add_row_to_row(idx, row, multiplier=-matrix.rows[idx][col])
+
+    return matrix
+
+
+def linearly_independent(vectors: list[Vector]) -> bool:
+    n = len(vectors)
+    mat = Matrix(list(map(list, zip(*(v.components for v in vectors)))))
+    _, piv = gauss_elimination(mat)
+
+    return len(piv) == n
