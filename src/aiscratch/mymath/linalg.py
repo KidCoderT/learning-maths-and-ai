@@ -62,7 +62,7 @@ class Vector:
         return f"Vector({self.components})"
 
     def project(self, other: Self):
-        scalar = self.dot(other) / other.magnitude
+        scalar = self.dot(other) / (other.magnitude**2)
         final = Vector(
             [scalar * other.components[i] for i in range(len(other.components))]
         )
@@ -217,6 +217,14 @@ class Matrix:
         assert row1 != row2, "you can't exchange a row with itself dummy"
         self.rows[row1], self.rows[row2] = self.rows[row2], self.rows[row1]
 
+    # Get the vectors
+    def row_vectors(self) -> list[Vector]:
+        return [Vector(r) for r in self.rows]
+
+    def col_vectors(self) -> list[Vector]:
+        cols = [[self.rows[i][c] for i in range(self.shape[0])] for c in range(self.shape[1])]
+        return [Vector(c) for c in cols]
+
 
 def minor_matrix(matrix: Matrix, blocked_row: int, blocked_col: int):
     assert matrix.is_square_matrix()
@@ -346,7 +354,7 @@ def gram_schmid(vectors: list[Vector]):
             current_vec = current_vec - (vec * vector.dot(vec))
             r_values[(parsed_vec_index, current_vec_idx)] = vector.dot(vec)
 
-        if current_vec.magnitude > 1e-10:
+        if current_vec.magnitude > EPS:
             final_vec = current_vec.get_normalized()
             r_values[(len(parsed_vectors), current_vec_idx)] = current_vec.magnitude
             parsed_vectors.append(final_vec)
@@ -424,9 +432,13 @@ def gauss_elim_to_rref(m: Matrix) -> Matrix:
     return matrix
 
 
-def linearly_independent(vectors: list[Vector]) -> bool:
+def is_linearly_independent(vectors: list[Vector]) -> bool:
     n = len(vectors)
     mat = Matrix(list(map(list, zip(*(v.components for v in vectors)))))
     _, piv = gauss_elimination(mat)
 
     return len(piv) == n
+
+def matrix_rank(m: Matrix) -> int:
+    _, piv = gauss_elimination(m)
+    return len(piv)
